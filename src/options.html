@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Shomra Browser Guard</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="../icons/icon32.png" />
+    <link rel="icon" type="image/png" sizes="128x128" href="../icons/icon128.png" />
+    <style>
+      :root { color-scheme: light dark; }
+      body { font: 400 14px/1.55 system-ui, -apple-system, sans-serif; margin: 0; padding: 20px; min-width: 380px; }
+      /* The popup is the one place a user goes to ask "what IS this thing in my
+         toolbar". It opened on a bare bold line with no mark, which is exactly
+         the moment an unbranded security add-on looks like something it should
+         not be. The lockup answers that in the first glance. */
+      .brand { display: flex; align-items: center; gap: 9px; margin: 0 0 4px; }
+      .brand img { width: 26px; height: 26px; border-radius: 6px; display: block; }
+      h1 { font-size: 16px; margin: 0; }
+      .sub { color: #6b7280; font-size: 13px; margin: 0 0 18px; }
+      label { display: block; font-weight: 600; font-size: 13px; margin: 12px 0 4px; }
+      input { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; }
+      button { margin-top: 14px; padding: 9px 16px; border: 0; border-radius: 8px; background: #111827; color: #fff; font: 500 14px system-ui; cursor: pointer; }
+      .row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #e5e7eb; font-size: 13px; }
+      .row:last-child { border-bottom: 0; }
+      .k { color: #6b7280; }
+      .v { font-weight: 600; }
+      .status { margin-top: 18px; padding: 12px; border-radius: 10px; background: #f3f4f6; }
+      .warn { color: #b45309; }
+      .ok { color: #047857; }
+      .err { color: #b91c1c; font-size: 13px; margin-top: 10px; }
+      .note { font-size: 12px; color: #6b7280; margin-top: 14px; line-height: 1.5; }
+      @media (prefers-color-scheme: dark) {
+        input { background: #1f2937; border-color: #374151; color: #f9fafb; }
+        .status { background: #1f2937; }
+        .row { border-color: #374151; }
+        button { background: #f9fafb; color: #111827; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="brand">
+      <img src="../icons/icon128.png" alt="" width="26" height="26" />
+      <h1>Shomra Browser Guard</h1>
+    </div>
+    <p class="sub">Screens prompts before they leave this browser.</p>
+
+    <div id="enroll">
+      <label for="backend">Backend URL</label>
+      <input id="backend" type="url" placeholder="https://api.shomra.ai" />
+      <label for="token">Enrollment key</label>
+      <input id="token" type="password" placeholder="shm_live_…" />
+      <button id="go">Enroll this browser</button>
+      <div id="error" class="err"></div>
+    </div>
+
+    <div class="status" id="status" hidden></div>
+
+    <p class="note">
+      This extension reads page text only when you press send, and only on the AI
+      sites your organisation has listed. It does not have access to any other
+      site. It reports which AI services this browser uses, from which account
+      domain, and which extensions are installed.
+    </p>
+
+    <script src="options.js"></script>
+  </body>
+</html>

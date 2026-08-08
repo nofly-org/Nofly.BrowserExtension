@@ -1,0 +1,142 @@
+{
+  "manifest_version": 3,
+  "name": "Shomra Browser Guard",
+  "version": "0.1.0",
+  "description": "Screens prompts before they leave the browser, and reports which AI surfaces are used from which account.",
+  "minimum_chrome_version": "116",
+
+  "permissions": [
+    "storage",
+    "alarms",
+    "management"
+  ],
+
+  "_comment_permissions": [
+    "'management' is the uncomfortable one and is listed deliberately. It is what",
+    "makes the installed-extension inventory possible, and that inventory is the",
+    "point: an add-on with <all_urls> reads every internal app an employee opens",
+    "and appears in no other inventory this product keeps.",
+    "",
+    "What is NOT requested matters more. There is no <all_urls>, no 'cookies', no",
+    "'webRequest', no 'debugger', no 'nativeMessaging'. Host access is enumerated",
+    "surface by surface below, so this extension cannot read a page that is not a",
+    "catalogued AI surface even if its own code were compromised. A DLP extension",
+    "that demanded read access to the whole web to prevent data leaving the",
+    "browser would be the largest single item in its own risk report."
+  ],
+
+  "host_permissions": [
+    "https://*.shomra.ai/*",
+    "https://chatgpt.com/*",
+    "https://chat.openai.com/*",
+    "https://platform.openai.com/*",
+    "https://claude.ai/*",
+    "https://console.anthropic.com/*",
+    "https://gemini.google.com/*",
+    "https://bard.google.com/*",
+    "https://copilot.microsoft.com/*",
+    "https://m365.cloud.microsoft/*",
+    "https://www.office.com/*",
+    "https://www.perplexity.ai/*",
+    "https://perplexity.ai/*",
+    "https://app.glean.com/*",
+    "https://*.lightning.force.com/*",
+    "https://huggingface.co/*",
+    "https://v0.dev/*",
+    "https://v0.app/*",
+    "https://lovable.dev/*",
+    "https://chat.deepseek.com/*",
+    "https://grok.com/*",
+    "https://chat.mistral.ai/*"
+  ],
+
+  "_comment_optional_host_permissions": [
+    "The backend URL is chosen by the CUSTOMER, so no static manifest can ever",
+    "enumerate it. 'host_permissions' above therefore names only the hosted",
+    "backend (*.shomra.ai), which a force-installed extension is granted",
+    "silently; every self-hosted, on-prem or localhost backend arrives here and",
+    "is requested at enrollment time from the popup.",
+    "",
+    "Broad-looking and narrow in fact: NOTHING here is granted until requested,",
+    "and the prompt Chrome shows names the ONE origin that was asked for. The",
+    "alternative — putting a wildcard in host_permissions — grants read access",
+    "to the whole web on install, which is the exact thing this extension's",
+    "permission list exists to refuse.",
+    "",
+    "⚠ Requesting one of these is NOT free: an unbounded pattern means a",
+    "compromised popup could ask for any origin. The grant is therefore made",
+    "once, at enrollment, against the URL the admin typed — never lazily on a",
+    "fetch failure, which would turn any backend outage into a permission prompt",
+    "an employee learns to accept."
+  ],
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+
+  "background": {
+    "service_worker": "src/background.js",
+    "type": "module"
+  },
+
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*",
+        "https://platform.openai.com/*",
+        "https://claude.ai/*",
+        "https://console.anthropic.com/*",
+        "https://gemini.google.com/*",
+        "https://bard.google.com/*",
+        "https://copilot.microsoft.com/*",
+        "https://m365.cloud.microsoft/*",
+        "https://www.office.com/*",
+        "https://www.perplexity.ai/*",
+        "https://perplexity.ai/*",
+        "https://app.glean.com/*",
+        "https://*.lightning.force.com/*",
+        "https://huggingface.co/*",
+        "https://v0.dev/*",
+        "https://v0.app/*",
+        "https://lovable.dev/*",
+        "https://chat.deepseek.com/*",
+        "https://grok.com/*",
+        "https://chat.mistral.ai/*"
+      ],
+      "js": ["src/content.js"],
+      "css": ["src/overlay.css"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+
+  "options_page": "src/options.html",
+
+  "_comment_icons": [
+    "Both keys are required and they are not interchangeable. 'icons' is the",
+    "extension's identity — the extensions page, the permissions prompt and the",
+    "Web Store listing. 'action.default_icon' is the toolbar button. Omitting",
+    "either one leaves Chrome drawing the generic grey puzzle piece in that",
+    "surface, which for a security add-on is the first thing an employee sees",
+    "when they wonder what is reading their prompts.",
+    "",
+    "Regenerate with: node scripts/gen-icons.mjs"
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "src/options.html",
+    "default_title": "Shomra Browser Guard",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  }
+}
