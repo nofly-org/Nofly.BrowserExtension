@@ -133,9 +133,25 @@ function newProfileId() {
  * it is stored immediately — the backend does not keep the plaintext, so a
  * failure to persist here means re-enrolling, not recovering.
  */
+function assertBackendScheme(base) {
+  let u;
+  try {
+    u = new URL(base);
+  } catch {
+    throw new Error(`"${base}" is not a valid URL.`);
+  }
+  const local = u.hostname === 'localhost' || u.hostname === '127.0.0.1' || u.hostname === '[::1]';
+  if (u.protocol !== 'https:' && !(u.protocol === 'http:' && local)) {
+    throw new Error(
+      `Refusing to enroll against ${u.protocol}//${u.host}. The enrollment token and every screened prompt travel over this connection, so it must be https:// (plain http is allowed only for localhost).`,
+    );
+  }
+}
+
 async function enroll({ backendUrl, enrollmentToken }) {
   const base = String(backendUrl || '').replace(/\/+$/, '');
   if (!base) throw new Error('Backend URL is required.');
+  assertBackendScheme(base);
 
   // Verify only — the popup asks (see options.js: a user gesture cannot cross
   // sendMessage). This is the difference between a message naming the missing
@@ -328,7 +344,21 @@ chrome.alarms.onAlarm.addListener((a) => {
   if (a.name === FLUSH_ALARM) void flush();
 });
 
-chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+const PRIVILEGED_MESSAGES = new Set(['enroll', 'flush', 'status']);
+
+function fromExtensionPage(sender) {
+  return typeof sender?.url === 'string' && sender.url.startsWith(`chrome-extension://${chrome.runtime.id}/`);
+}
+
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (sender?.id !== chrome.runtime.id) {
+    sendResponse({ ok: false, error: 'unknown sender' });
+    return false;
+  }
+  if (PRIVILEGED_MESSAGES.has(msg?.type) && !fromExtensionPage(sender)) {
+    sendResponse({ ok: false, error: 'this action is only available from the extension popup' });
+    return false;
+  }
   (async () => {
     switch (msg?.type) {
       case 'screen':
