@@ -33,7 +33,7 @@ async function render() {
 
   $('status').innerHTML = `
     <div class="row"><span class="k">Mode</span><span class="v">${modeText}</span></div>
-    <div class="row"><span class="k">Backend</span><span class="v">${escapeHtml(s.backendUrl ?? '—')}</span></div>
+    <div class="row"><span class="k">Backend</span><span class="v">${escapeHtml(s.backendUrl ?? '-')}</span></div>
     <div class="row"><span class="k">Profile</span><span class="v">${escapeHtml((s.profileId ?? '').slice(0, 12))}…</span></div>
     <div class="row"><span class="k">Last report</span><span class="v">${flushText}</span></div>
     <div class="row"><span class="k">Pending observations</span><span class="v">${s.pending ?? 0}</span></div>
@@ -50,7 +50,7 @@ async function render() {
  * The backend host as a MATCH PATTERN.
  *
  * ⚠ Match patterns cannot carry a port. `http://localhost:3010/*` is not a
- * narrower permission than `http://localhost/*` — it is an INVALID pattern that
+ * narrower permission than `http://localhost/*` - it is an INVALID pattern that
  * `permissions.request()` rejects outright, and the rejection is indistinguishable
  * from a user declining the prompt. Ports are dropped deliberately, so a grant for
  * a host covers every port on it.
@@ -69,14 +69,14 @@ $('go')?.addEventListener('click', async () => {
      request, and it must be obtained HERE.
 
      `chrome.permissions.request()` requires a user gesture, and a gesture does
-     not survive `sendMessage` — asking from the service worker fails with "This
+     not survive `sendMessage` - asking from the service worker fails with "This
      function must be called during a user gesture" however the click reached it.
      So the popup asks, and the worker only ever verifies.
 
      Without the grant, the enrollment POST is an ordinary cross-origin request:
      it carries `x-shomra-key` and a JSON content-type, so it preflights, the
      backend's CORS allowlist does not name `chrome-extension://…`, and fetch
-     rejects with the bare string "Failed to fetch" — no status, no body, nothing
+     rejects with the bare string "Failed to fetch" - no status, no body, nothing
      that points at permissions. That opaque failure is what this call prevents. */
   let origins;
   try {

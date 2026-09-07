@@ -1,27 +1,3 @@
-/**
- * Shomra Browser Guard — content script.
- *
- * Runs on catalogued AI surfaces only (see the manifest's enumerated matches),
- * and does three things:
- *
- *   1. counts the visit,
- *   2. determines which ACCOUNT is signed in,
- *   3. intercepts a submission, screens it, and acts on the verdict.
- *
- * ── The interception contract ────────────────────────────────────────────────
- *
- * Holding a user's keystroke is the most intrusive thing this product does, so
- * the rules are narrow and fixed:
- *
- *   • Only a deliberate SUBMIT is intercepted (Enter without Shift, or a click
- *     on the send control). Typing is never read, never buffered, never sent.
- *   • The text is read once, at submit, and passed to the service worker. It is
- *     not stored in the page, not written to storage, and not logged.
- *   • On `allow` the original gesture is replayed immediately. The user sees a
- *     brief pause, not a different app.
- *   • On timeout or error the submission proceeds (fail-open). A DLP control that
- *     bricks the tool becomes a control that gets uninstalled.
- */
 
 const MAX_TEXT = 100_000;
 
@@ -29,14 +5,10 @@ let surfaceDef = null;
 let replaying = false;
 let lastAccount = null;
 
-// ── surface resolution ──────────────────────────────────────────────────────
-
 async function resolveSurface() {
   const { surfaces } = await chrome.runtime.sendMessage({ type: 'surfaces' });
   const host = location.hostname.toLowerCase();
-  // Longest origin first, so platform.openai.com beats openai.com — the same
-  // ordering rule the backend classifier uses. Mismatched ordering between the
-  // two would let a page be screened as one surface and counted as another.
+  // Longest origin first, so platform.openai.com beats openai.com - the same
   const flat = (surfaces ?? [])
     .flatMap((s) => (s.origins ?? []).map((o) => ({ o, s })))
     .sort((a, b) => b.o.length - a.o.length);
@@ -45,8 +17,6 @@ async function resolveSurface() {
   }
   return null;
 }
-
-// ── account tenancy ─────────────────────────────────────────────────────────
 
 /**
  * Find the signed-in account's DOMAIN.
@@ -59,13 +29,11 @@ async function resolveSurface() {
  *
  * Best-effort by construction: these are third-party DOMs that change without
  * notice. A failure here yields `null`, which the backend reads as `unknown`
- * tenancy — never as corporate.
+ * tenancy - never as corporate.
  */
 function detectAccountDomain() {
   const EMAIL_RE = /[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})/;
 
-  // Accessible-name sources first: account switchers put the address in aria
-  // labels and title attributes far more reliably than in visible text.
   const attrHits = document.querySelectorAll('[aria-label*="@"], [title*="@"], [data-testid*="account"], [alt*="@"]');
   for (const el of attrHits) {
     for (const attr of ['aria-label', 'title', 'alt']) {
@@ -74,29 +42,24 @@ function detectAccountDomain() {
     }
   }
 
-  // Then a bounded sweep of short text nodes. Bounded because an unbounded
   // regex over a long AI conversation would match an email address inside the
-  // user's own prompt and report it as the signed-in account.
   const candidates = document.querySelectorAll('nav *, header *, [class*="account"], [class*="profile"], [class*="user"]');
   let checked = 0;
   for (const el of candidates) {
     if (checked++ > 400) break;
     const text = el.textContent ?? '';
-    if (text.length > 120) continue; // a chat message, not a label
+    if (text.length > 120) continue;
     const m = EMAIL_RE.exec(text);
     if (m) return m[1].toLowerCase();
   }
   return null;
 }
 
-/** Enterprise-workspace markers this surface declares, that the page actually has. */
 function detectEnterpriseHints() {
   const hints = [];
   const declared = surfaceDef?.tenancyHints ?? null;
   if (!declared) return hints;
 
-  // A surface sold only to companies (`enterpriseHints: ['*']`) is corporate by
-  // construction — Glean has no consumer tier to be personal on.
   if (declared.enterpriseHints?.includes('*')) return ['surface is enterprise-only'];
 
   for (const key of declared.enterpriseHints ?? []) {
@@ -113,11 +76,7 @@ function detectEnterpriseHints() {
   return hints;
 }
 
-// ── composer ────────────────────────────────────────────────────────────────
-
 function findComposer(from) {
-  // Prefer the element the gesture actually came from — the catalog selectors
-  // are a fallback for when the event target is a wrapper.
   if (from && isEditable(from)) return from;
   for (const sel of surfaceDef?.composer?.selectors ?? []) {
     const el = document.querySelector(sel);
@@ -139,14 +98,8 @@ function readComposer(el) {
   return String(text).slice(0, MAX_TEXT);
 }
 
-// ── interception ────────────────────────────────────────────────────────────
-
-/**
- * Handle a submit gesture. Capture-phase so the page's own handler has not run
- * yet — by the time a bubble-phase listener fires, the request is already out.
- */
 async function onSubmitGesture(ev, composerHint) {
-  if (replaying) return; // our own replayed event
+  if (replaying) return;
   const composer = findComposer(composerHint ?? ev.target);
   const text = readComposer(composer);
   if (!text.trim()) return;
@@ -182,9 +135,6 @@ async function onSubmitGesture(ev, composerHint) {
   }
   if (result?.action === 'warn') {
     const proceed = await showWarning(result);
-    // ⚠ The override is reported, and only when the user actually proceeded. An
-    // unrecorded "send anyway" makes WARN mode look identical to a clean run in
-    // every report the org reads.
     if (proceed) {
       void chrome.runtime.sendMessage({
         type: 'observe',
@@ -196,7 +146,6 @@ async function onSubmitGesture(ev, composerHint) {
   replay(ev, composer);
 }
 
-/** Re-issue the original gesture so the page behaves exactly as the user expected. */
 function replay(ev, composer) {
   replaying = true;
   try {
@@ -206,7 +155,6 @@ function replay(ev, composer) {
       ev.target?.click?.();
     }
   } finally {
-    // Cleared on the next task so the replayed event has passed our listener.
     setTimeout(() => {
       replaying = false;
     }, 0);
@@ -221,8 +169,6 @@ function sessionId() {
   }
   return id;
 }
-
-// ── UI ──────────────────────────────────────────────────────────────────────
 
 function showPending() {
   const el = document.createElement('div');
@@ -296,11 +242,9 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
 
-// ── bootstrap ───────────────────────────────────────────────────────────────
-
 (async function main() {
   surfaceDef = await resolveSurface();
-  if (!surfaceDef) return; // not a catalogued surface — do nothing at all
+  if (!surfaceDef) return;
 
   lastAccount = detectAccountDomain();
   void chrome.runtime.sendMessage({
@@ -312,8 +256,6 @@ function escapeHtml(s) {
   document.addEventListener(
     'keydown',
     (ev) => {
-      // Shift+Enter is a newline on every one of these surfaces, and treating it
-      // as a submit would interrupt someone mid-paragraph on every line break.
       if (!submitKeys.includes(ev.key) || ev.shiftKey || ev.isComposing) return;
       void onSubmitGesture(ev);
     },

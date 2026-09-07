@@ -1,6 +1,3 @@
-/* Namespaced and high-specificity: these styles land inside third-party apps
-   that ship aggressive global CSS, and an unstyled modal on chatgpt.com reads
-   as a phishing overlay rather than a corporate control. */
 
 .shomra-toast {
   position: fixed;
