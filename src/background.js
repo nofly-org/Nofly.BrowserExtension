@@ -1,5 +1,5 @@
 /**
- * Shomra Browser Guard — service worker.
+ * Shomra Browser Guard - service worker.
  *
  * Owns the three things a content script must never own:
  *
@@ -13,7 +13,7 @@
  *
  * ⚠ MV3 service workers are EVICTED after ~30s idle. Nothing may live only in
  * module scope: every counter here is written through to chrome.storage before
- * it is needed again. The pending-batch bug this avoids is the classic one —
+ * it is needed again. The pending-batch bug this avoids is the classic one -
  * counters accumulate in a module-level variable, the worker sleeps, and a day
  * of telemetry silently never existed.
  */
@@ -70,7 +70,7 @@ function hostPattern(backendUrl) {
  * cross-origin request. Every call this worker makes carries `x-shomra-key` and
  * a JSON content-type, so all of them preflight, and a backend whose CORS
  * allowlist does not name `chrome-extension://…` rejects them. `fetch` then
- * throws a `TypeError` whose entire message is "Failed to fetch" — no status, no
+ * throws a `TypeError` whose entire message is "Failed to fetch" - no status, no
  * body, and identical to the message for a backend that is simply not running.
  * An admin reading that has no way to tell a missing permission from a dead
  * server, so the distinction is drawn here instead.
@@ -95,7 +95,7 @@ async function assertHostAccess(backendUrl) {
  *
  * ⚠ This must NEVER request the permission it finds missing. A grant asked for
  * on a failed fetch is a prompt that appears during an outage, in the middle of
- * someone's work, with no context — which trains people to accept permission
+ * someone's work, with no context - which trains people to accept permission
  * prompts from this extension. The grant is made once, deliberately, at
  * enrollment.
  */
@@ -103,11 +103,11 @@ async function backendFetch(url, init) {
   try {
     return await fetch(url, init);
   } catch (e) {
-    if (e?.name === 'AbortError') throw e; // The screening timeout — a real signal, not a transport fault.
+    if (e?.name === 'AbortError') throw e; // The screening timeout - a real signal, not a transport fault.
     const reachable = await chrome.permissions.contains({ origins: [hostPattern(url)] }).catch(() => true);
     throw new Error(
       reachable
-        ? `Could not reach ${new URL(url).host} — the backend may be down or unreachable from this network.`
+        ? `Could not reach ${new URL(url).host} - the backend may be down or unreachable from this network.`
         : `This browser has not granted access to ${new URL(url).host}. Re-enroll from the extension popup.`,
     );
   }
@@ -130,7 +130,7 @@ function newProfileId() {
  * (or pushed by enterprise policy via managed storage).
  *
  * The response's `token` is the only credential this extension ever holds, and
- * it is stored immediately — the backend does not keep the plaintext, so a
+ * it is stored immediately - the backend does not keep the plaintext, so a
  * failure to persist here means re-enrolling, not recovering.
  */
 function assertBackendScheme(base) {
@@ -153,7 +153,7 @@ async function enroll({ backendUrl, enrollmentToken }) {
   if (!base) throw new Error('Backend URL is required.');
   assertBackendScheme(base);
 
-  // Verify only — the popup asks (see options.js: a user gesture cannot cross
+  // Verify only - the popup asks (see options.js: a user gesture cannot cross
   // sendMessage). This is the difference between a message naming the missing
   // permission and the bare "Failed to fetch" the platform otherwise reports.
   await assertHostAccess(base);
@@ -170,7 +170,7 @@ async function enroll({ backendUrl, enrollmentToken }) {
       browser: detectBrowser(),
       version: chrome.runtime.getManifest().version,
       userAgent: navigator.userAgent.slice(0, 400),
-      // installType 'admin' means enterprise policy put it here — a real control.
+      // installType 'admin' means enterprise policy put it here - a real control.
       // Anything else means the user installed it and the user can remove it,
       // which the backend records rather than assumes.
       managed: info?.installType === 'admin',
@@ -194,7 +194,7 @@ function detectBrowser() {
   return 'unknown';
 }
 
-/** Pull the surface catalog. Unauthenticated by design — see the backend route. */
+/** Pull the surface catalog. Unauthenticated by design - see the backend route. */
 async function refreshSurfaces() {
   const cfg = await config();
   if (!cfg?.backendUrl) return;
@@ -215,7 +215,7 @@ async function refreshSurfaces() {
  *
  * ⚠ FAILS OPEN, and says so. Every failure path returns `{action:'allow',
  * degraded:true}` and increments a counter that the dashboard reads as a hole in
- * coverage. The alternative — failing closed — means a backend blip stops every
+ * coverage. The alternative - failing closed - means a backend blip stops every
  * employee from using AI at all, which gets the extension uninstalled by lunch
  * and produces less security than a control that admits its gaps.
  */
@@ -235,7 +235,7 @@ async function screen(payload) {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const body = await res.json();
     // The backend may have changed this profile's mode since enrollment. Cache
-    // it for the popup's display only — enforcement is decided server-side, so a
+    // it for the popup's display only - enforcement is decided server-side, so a
     // stale local copy cannot weaken anything.
     if (body?.mode && body.mode !== cfg.mode) await set(STORAGE.config, { ...cfg, mode: body.mode });
     return body;
@@ -252,7 +252,7 @@ async function screen(payload) {
 
 /**
  * Accumulate one observation. Written straight through to storage rather than
- * held in memory — see the eviction note at the top of this file.
+ * held in memory - see the eviction note at the top of this file.
  *
  * The key includes accountDomain so a person who signs into ChatGPT with both
  * their work and personal account produces two rows. Merging them would average
