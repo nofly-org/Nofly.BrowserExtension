@@ -1,54 +1,11 @@
-/**
- * Generate the extension's toolbar / store icons.
- *
- *   node scripts/gen-icons.mjs
- *
- * WHY THIS EXISTS
- * The manifest shipped with no `icons` key and no `action.default_icon`, so
- * Chrome drew the generic grey puzzle piece - in the toolbar, on the extensions
- * page, and in the Web Store listing. For an extension whose entire proposition
- * is "a security team put this on your browser deliberately", an unbranded
- * puzzle piece is the single most expensive pixel in the product: it is what a
- * suspicious employee sees before they read a word of the description.
- *
- * WHY IT RASTERISES RATHER THAN SCALES A SOURCE IMAGE
- * The brand mark (`Dragox.Frontend/public/logo.png`) is a 376×531 portrait
- * illustration. Box-downsampling it to 16×16 turns the tower into four grey
- * smudges - small icons have to be DRAWN small, not shrunk. So the silhouette
- * is described once as geometry and rendered per size, with 4× supersampling,
- * which keeps the 16px edge crisp instead of muddy.
- *
- * WHY NO IMAGE DEPENDENCY
- * PNG encoding is zlib plus a CRC, both of which Node ships. Adding sharp (a
- * native build) to an extension that otherwise has no toolchain would cost more
- * than the 60 lines below.
- */
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 
 const NAVY = [0x13, 0x33, 0x4c];
 const STEEL = [0x7c, 0x9b, 0xb2];
 const WHITE = [0xff, 0xff, 0xff];
-
-/**
- * The watchtower, in a 100×100 design space: an upward chevron roof over a body
- * that flares toward the base, split by a lit central seam.
- *
- * The product mark carries a second, narrower chevron between the two - its
- * gallery. It is deliberately NOT reproduced here. At 16px a third band turns
- * the silhouette into a stack of diagonal stripes and the tower stops reading
- * as a tower; simplifying toward the base shape is what an icon is FOR, and the
- * three features kept below are the ones that survive the reduction.
- */
 const ROOF = [[10, 34], [50, 10], [90, 34], [90, 48], [50, 24], [10, 48]];
-/**
- * ONE tapered shaft, not a neck plus a body. Drawn as two stacked pieces the
- * silhouette gained a step at the join and read as a crane; a single trapezoid
- * running from under the roof apex to the base is the tower the mark actually
- * is, and it needs no bridging part to hold together.
- */
 const TOWER = [[39, 24], [61, 24], [83, 92], [17, 92]];
-/** The seam is the plate showing through, which is what makes it read as lit. */
 const SEAM = [[46.8, 14], [53.2, 14], [53.2, 92], [46.8, 92]];
 
 const inPoly = (x, y, poly) => {
