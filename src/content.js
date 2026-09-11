@@ -18,19 +18,6 @@ async function resolveSurface() {
   return null;
 }
 
-/**
- * Find the signed-in account's DOMAIN.
- *
- * ⚠ Only the domain is ever extracted, and the local part is discarded before
- * anything leaves this function. The product needs to know an employee used a
- * gmail.com account; it has no business knowing which gmail account, and a
- * design that "just sends the email and lets the backend strip it" has already
- * shipped the thing it promised not to collect.
- *
- * Best-effort by construction: these are third-party DOMs that change without
- * notice. A failure here yields `null`, which the backend reads as `unknown`
- * tenancy - never as corporate.
- */
 function detectAccountDomain() {
   const EMAIL_RE = /[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})/;
 
@@ -42,7 +29,6 @@ function detectAccountDomain() {
     }
   }
 
-  // regex over a long AI conversation would match an email address inside the
   const candidates = document.querySelectorAll('nav *, header *, [class*="account"], [class*="profile"], [class*="user"]');
   let checked = 0;
   for (const el of candidates) {
@@ -216,14 +202,7 @@ function showWarning(result) {
   });
 }
 
-/**
- * The user-facing reason.
- *
- * Specific on purpose: "this looks like an API key" is actionable, and
- * "policy violation" trains people to click through without reading. The
- * categories come from the same inspector every other Shomra channel uses, so
- * the wording an employee sees matches the finding their security team sees.
- */
+
 function explain(result) {
   const map = {
     secret: 'This looks like it contains a credential (an API key, token or private key).',
