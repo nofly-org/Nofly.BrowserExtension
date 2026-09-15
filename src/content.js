@@ -1,27 +1,3 @@
-/**
- * Shomra Browser Guard — content script.
- *
- * Runs on catalogued AI surfaces only (see the manifest's enumerated matches),
- * and does three things:
- *
- *   1. counts the visit,
- *   2. determines which ACCOUNT is signed in,
- *   3. intercepts a submission, screens it, and acts on the verdict.
- *
- * ── The interception contract ────────────────────────────────────────────────
- *
- * Holding a user's keystroke is the most intrusive thing this product does, so
- * the rules are narrow and fixed:
- *
- *   • Only a deliberate SUBMIT is intercepted (Enter without Shift, or a click
- *     on the send control). Typing is never read, never buffered, never sent.
- *   • The text is read once, at submit, and passed to the service worker. It is
- *     not stored in the page, not written to storage, and not logged.
- *   • On `allow` the original gesture is replayed immediately. The user sees a
- *     brief pause, not a different app.
- *   • On timeout or error the submission proceeds (fail-open). A DLP control that
- *     bricks the tool becomes a control that gets uninstalled.
- */
 
 const MAX_TEXT = 100_000;
 
@@ -34,9 +10,6 @@ let lastAccount = null;
 async function resolveSurface() {
   const { surfaces } = await chrome.runtime.sendMessage({ type: 'surfaces' });
   const host = location.hostname.toLowerCase();
-  // Longest origin first, so platform.openai.com beats openai.com — the same
-  // ordering rule the backend classifier uses. Mismatched ordering between the
-  // two would let a page be screened as one surface and counted as another.
   const flat = (surfaces ?? [])
     .flatMap((s) => (s.origins ?? []).map((o) => ({ o, s })))
     .sort((a, b) => b.o.length - a.o.length);
@@ -48,24 +21,9 @@ async function resolveSurface() {
 
 // ── account tenancy ─────────────────────────────────────────────────────────
 
-/**
- * Find the signed-in account's DOMAIN.
- *
- * ⚠ Only the domain is ever extracted, and the local part is discarded before
- * anything leaves this function. The product needs to know an employee used a
- * gmail.com account; it has no business knowing which gmail account, and a
- * design that "just sends the email and lets the backend strip it" has already
- * shipped the thing it promised not to collect.
- *
- * Best-effort by construction: these are third-party DOMs that change without
- * notice. A failure here yields `null`, which the backend reads as `unknown`
- * tenancy — never as corporate.
- */
+
 function detectAccountDomain() {
   const EMAIL_RE = /[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})/;
-
-  // Accessible-name sources first: account switchers put the address in aria
-  // labels and title attributes far more reliably than in visible text.
   const attrHits = document.querySelectorAll('[aria-label*="@"], [title*="@"], [data-testid*="account"], [alt*="@"]');
   for (const el of attrHits) {
     for (const attr of ['aria-label', 'title', 'alt']) {
@@ -74,9 +32,7 @@ function detectAccountDomain() {
     }
   }
 
-  // Then a bounded sweep of short text nodes. Bounded because an unbounded
-  // regex over a long AI conversation would match an email address inside the
-  // user's own prompt and report it as the signed-in account.
+
   const candidates = document.querySelectorAll('nav *, header *, [class*="account"], [class*="profile"], [class*="user"]');
   let checked = 0;
   for (const el of candidates) {
@@ -95,15 +51,13 @@ function detectEnterpriseHints() {
   const declared = surfaceDef?.tenancyHints ?? null;
   if (!declared) return hints;
 
-  // A surface sold only to companies (`enterpriseHints: ['*']`) is corporate by
-  // construction — Glean has no consumer tier to be personal on.
+
   if (declared.enterpriseHints?.includes('*')) return ['surface is enterprise-only'];
 
   for (const key of declared.enterpriseHints ?? []) {
     try {
       if (localStorage.getItem(key) != null) hints.push(`localStorage:${key}`);
     } catch {
-      /* storage can be blocked; absence is not evidence either way */
     }
     if (document.cookie.includes(`${key}=`)) hints.push(`cookie:${key}`);
   }
@@ -115,16 +69,34 @@ function detectEnterpriseHints() {
 
 // ── composer ────────────────────────────────────────────────────────────────
 
-function findComposer(from) {
-  // Prefer the element the gesture actually came from — the catalog selectors
-  // are a fallback for when the event target is a wrapper.
-  if (from && isEditable(from)) return from;
+
+function composerOf(el) {
   for (const sel of surfaceDef?.composer?.selectors ?? []) {
-    const el = document.querySelector(sel);
-    if (el) return el;
+    try {
+      const hit = el?.closest?.(sel);
+      if (hit) return hit;
+    } catch {
+    }
   }
-  const active = document.activeElement;
-  return isEditable(active) ? active : null;
+  return null;
+}
+
+function findComposer(from) {
+  const selectors = surfaceDef?.composer?.selectors ?? [];
+  if (!selectors.length) {
+    if (from && isEditable(from)) return from;
+    const active = document.activeElement;
+    return isEditable(active) ? active : null;
+  }
+  if (from) return composerOf(from);
+  for (const sel of selectors) {
+    try {
+      const el = document.querySelector(sel);
+      if (el) return el;
+    } catch {
+    }
+  }
+  return null;
 }
 
 function isEditable(el) {
@@ -136,15 +108,18 @@ function isEditable(el) {
 function readComposer(el) {
   if (!el) return '';
   const text = el.isContentEditable ? (el.innerText ?? '') : (el.value ?? '');
-  return String(text).slice(0, MAX_TEXT);
+  return String(text);
+}
+
+function screenableText(text) {
+  if (text.length <= MAX_TEXT) return text;
+  const half = Math.floor(MAX_TEXT / 2);
+  return `${text.slice(0, half)}\n…\n${text.slice(-half)}`;
 }
 
 // ── interception ────────────────────────────────────────────────────────────
 
-/**
- * Handle a submit gesture. Capture-phase so the page's own handler has not run
- * yet — by the time a bubble-phase listener fires, the request is already out.
- */
+
 async function onSubmitGesture(ev, composerHint) {
   if (replaying) return; // our own replayed event
   const composer = findComposer(composerHint ?? ev.target);
@@ -164,7 +139,7 @@ async function onSubmitGesture(ev, composerHint) {
   try {
     result = await chrome.runtime.sendMessage({
       type: 'screen',
-      payload: { text, origin: location.hostname, accountDomain, enterpriseHints, sessionId: sessionId() },
+      payload: { text: screenableText(text), origin: location.hostname, accountDomain, enterpriseHints, sessionId: sessionId() },
     });
   } catch {
     result = { action: 'allow', degraded: true };
@@ -182,9 +157,6 @@ async function onSubmitGesture(ev, composerHint) {
   }
   if (result?.action === 'warn') {
     const proceed = await showWarning(result);
-    // ⚠ The override is reported, and only when the user actually proceeded. An
-    // unrecorded "send anyway" makes WARN mode look identical to a clean run in
-    // every report the org reads.
     if (proceed) {
       void chrome.runtime.sendMessage({
         type: 'observe',
@@ -193,10 +165,11 @@ async function onSubmitGesture(ev, composerHint) {
     }
     if (!proceed) return;
   }
+
+  if (readComposer(composer) !== text) return onSubmitGesture(ev, composer);
   replay(ev, composer);
 }
 
-/** Re-issue the original gesture so the page behaves exactly as the user expected. */
 function replay(ev, composer) {
   replaying = true;
   try {
@@ -206,7 +179,6 @@ function replay(ev, composer) {
       ev.target?.click?.();
     }
   } finally {
-    // Cleared on the next task so the replayed event has passed our listener.
     setTimeout(() => {
       replaying = false;
     }, 0);
@@ -270,14 +242,7 @@ function showWarning(result) {
   });
 }
 
-/**
- * The user-facing reason.
- *
- * Specific on purpose: "this looks like an API key" is actionable, and
- * "policy violation" trains people to click through without reading. The
- * categories come from the same inspector every other Shomra channel uses, so
- * the wording an employee sees matches the finding their security team sees.
- */
+
 function explain(result) {
   const map = {
     secret: 'This looks like it contains a credential (an API key, token or private key).',
@@ -312,8 +277,6 @@ function escapeHtml(s) {
   document.addEventListener(
     'keydown',
     (ev) => {
-      // Shift+Enter is a newline on every one of these surfaces, and treating it
-      // as a submit would interrupt someone mid-paragraph on every line break.
       if (!submitKeys.includes(ev.key) || ev.shiftKey || ev.isComposing) return;
       void onSubmitGesture(ev);
     },

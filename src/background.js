@@ -25,6 +25,11 @@ const STORAGE = {
   health: 'shomra.health', // { lastFlushAt, lastFlushOk, lastError, screenFailures }
 };
 
+// ⚠ chrome.storage.local is readable by CONTENT SCRIPTS unless restricted - and
+// content scripts run inside the AI sites' own page processes. The comment above
+// promises the token is reachable only from this worker; this is what makes it so.
+chrome.storage.local.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' })?.catch?.(() => {});
+
 const FLUSH_ALARM = 'shomra-flush';
 const FLUSH_MINUTES = 15;
 
