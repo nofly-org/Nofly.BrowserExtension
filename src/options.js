@@ -24,7 +24,7 @@ async function render() {
 
   $('status').innerHTML = `
     <div class="row"><span class="k">Mode</span><span class="v">${modeText}</span></div>
-    <div class="row"><span class="k">Backend</span><span class="v">${escapeHtml(s.backendUrl ?? '—')}</span></div>
+    <div class="row"><span class="k">Backend</span><span class="v">${escapeHtml(s.backendUrl ?? '-')}</span></div>
     <div class="row"><span class="k">Profile</span><span class="v">${escapeHtml((s.profileId ?? '').slice(0, 12))}…</span></div>
     <div class="row"><span class="k">Last report</span><span class="v">${flushText}</span></div>
     <div class="row"><span class="k">Pending observations</span><span class="v">${escapeHtml(String(s.pending ?? 0))}</span></div>
@@ -36,7 +36,6 @@ async function render() {
     void render();
   });
 }
-
 
 function hostPatternFor(backendUrl) {
   const u = new URL(backendUrl);

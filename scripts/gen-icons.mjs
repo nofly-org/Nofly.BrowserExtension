@@ -1,57 +1,11 @@
-/**
- * Generate the extension's toolbar / store icons.
- *
- *   node scripts/gen-icons.mjs
- *
- * WHY THIS EXISTS
- * The manifest shipped with no `icons` key and no `action.default_icon`, so
- * Chrome drew the generic grey puzzle piece — in the toolbar, on the extensions
- * page, and in the Web Store listing. For an extension whose entire proposition
- * is "a security team put this on your browser deliberately", an unbranded
- * puzzle piece is the single most expensive pixel in the product: it is what a
- * suspicious employee sees before they read a word of the description.
- *
- * WHY IT RASTERISES RATHER THAN SCALES A SOURCE IMAGE
- * The brand mark (`Dragox.Frontend/public/logo.png`) is a 376×531 portrait
- * illustration. Box-downsampling it to 16×16 turns the tower into four grey
- * smudges — small icons have to be DRAWN small, not shrunk. So the silhouette
- * is described once as geometry and rendered per size, with 4× supersampling,
- * which keeps the 16px edge crisp instead of muddy.
- *
- * WHY NO IMAGE DEPENDENCY
- * PNG encoding is zlib plus a CRC, both of which Node ships. Adding sharp (a
- * native build) to an extension that otherwise has no toolchain would cost more
- * than the 60 lines below.
- */
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 
-/* ── Brand ────────────────────────────────────────────────────────────────
- * Sampled from the product mark rather than guessed, so the extension is the
- * same navy as the console it reports to. */
 const NAVY = [0x13, 0x33, 0x4c];
-const STEEL = [0x7c, 0x9b, 0xb2]; // the mark's steel face, lifted to read on navy
+const STEEL = [0x7c, 0x9b, 0xb2];
 const WHITE = [0xff, 0xff, 0xff];
-
-/**
- * The watchtower, in a 100×100 design space: an upward chevron roof over a body
- * that flares toward the base, split by a lit central seam.
- *
- * The product mark carries a second, narrower chevron between the two — its
- * gallery. It is deliberately NOT reproduced here. At 16px a third band turns
- * the silhouette into a stack of diagonal stripes and the tower stops reading
- * as a tower; simplifying toward the base shape is what an icon is FOR, and the
- * three features kept below are the ones that survive the reduction.
- */
 const ROOF = [[10, 34], [50, 10], [90, 34], [90, 48], [50, 24], [10, 48]];
-/**
- * ONE tapered shaft, not a neck plus a body. Drawn as two stacked pieces the
- * silhouette gained a step at the join and read as a crane; a single trapezoid
- * running from under the roof apex to the base is the tower the mark actually
- * is, and it needs no bridging part to hold together.
- */
 const TOWER = [[39, 24], [61, 24], [83, 92], [17, 92]];
-/** The seam is the plate showing through, which is what makes it read as lit. */
 const SEAM = [[46.8, 14], [53.2, 14], [53.2, 92], [46.8, 92]];
 
 const inPoly = (x, y, poly) => {
@@ -64,7 +18,6 @@ const inPoly = (x, y, poly) => {
   return hit;
 };
 
-/** Signed-distance test for the rounded plate, in 0..100 space. */
 const inPlate = (x, y, r) => {
   const dx = Math.abs(x - 50) - (50 - r);
   const dy = Math.abs(y - 50) - (50 - r);
@@ -72,21 +25,16 @@ const inPlate = (x, y, r) => {
   return dx * dx + dy * dy <= r * r;
 };
 
-/** Paint one sample point, painter's order, or null for transparent. */
 function sample(x, y, radius) {
   if (!inPlate(x, y, radius)) return null;
   const onTower = inPoly(x, y, ROOF) || inPoly(x, y, TOWER);
   if (!onTower) return NAVY;
   // The seam is cut back OUT of the tower, so it is the plate colour.
   if (inPoly(x, y, SEAM)) return NAVY;
-  // Two-tone split, exactly as the product mark divides its faces.
   return x < 50 ? STEEL : WHITE;
 }
 
-/** Render at `size`, supersampled `ss`× on each axis. */
 function render(size, ss = 4) {
-  // Corner radius tracks the size: a 16px icon with a 22% radius reads as a
-  // circle, and Chrome already sits it in its own rounded slot.
   const radius = size <= 16 ? 14 : size <= 32 ? 18 : 22;
   const px = Buffer.alloc(size * size * 4);
   for (let py = 0; py < size; py++) {
@@ -102,8 +50,6 @@ function render(size, ss = 4) {
       }
       const n = ss * ss;
       const i = (py * size + pxi) * 4;
-      // Premultiply-safe: colour is averaged over COVERED samples only, so a
-      // partly covered edge pixel keeps the mark's colour and varies only alpha.
       const cov = a / 255;
       px[i] = cov ? Math.round(r / cov) : 0;
       px[i + 1] = cov ? Math.round(g / cov) : 0;
@@ -114,7 +60,6 @@ function render(size, ss = 4) {
   return px;
 }
 
-/* ── PNG container ─────────────────────────────────────────────────────── */
 const CRC = (() => {
   const t = new Int32Array(256);
   for (let n = 0; n < 256; n++) {
@@ -142,10 +87,8 @@ function png(size, px) {
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(size, 0);
   ihdr.writeUInt32BE(size, 4);
-  ihdr[8] = 8;  // bit depth
-  ihdr[9] = 6;  // RGBA
-  // Filter byte 0 per scanline: these are tiny, and an unfiltered image is one
-  // fewer thing that can be wrong in a file no test opens.
+  ihdr[8] = 8;
+  ihdr[9] = 6;
   const raw = Buffer.alloc(size * (size * 4 + 1));
   for (let y = 0; y < size; y++) {
     raw[y * (size * 4 + 1)] = 0;

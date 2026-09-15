@@ -5,8 +5,6 @@ let surfaceDef = null;
 let replaying = false;
 let lastAccount = null;
 
-// ── surface resolution ──────────────────────────────────────────────────────
-
 async function resolveSurface() {
   const { surfaces } = await chrome.runtime.sendMessage({ type: 'surfaces' });
   const host = location.hostname.toLowerCase();
@@ -32,25 +30,22 @@ function detectAccountDomain() {
     }
   }
 
-
   const candidates = document.querySelectorAll('nav *, header *, [class*="account"], [class*="profile"], [class*="user"]');
   let checked = 0;
   for (const el of candidates) {
     if (checked++ > 400) break;
     const text = el.textContent ?? '';
-    if (text.length > 120) continue; // a chat message, not a label
+    if (text.length > 120) continue;
     const m = EMAIL_RE.exec(text);
     if (m) return m[1].toLowerCase();
   }
   return null;
 }
 
-/** Enterprise-workspace markers this surface declares, that the page actually has. */
 function detectEnterpriseHints() {
   const hints = [];
   const declared = surfaceDef?.tenancyHints ?? null;
   if (!declared) return hints;
-
 
   if (declared.enterpriseHints?.includes('*')) return ['surface is enterprise-only'];
 
@@ -121,7 +116,7 @@ function screenableText(text) {
 
 
 async function onSubmitGesture(ev, composerHint) {
-  if (replaying) return; // our own replayed event
+  if (replaying) return;
   const composer = findComposer(composerHint ?? ev.target);
   const text = readComposer(composer);
   if (!text.trim()) return;
@@ -194,8 +189,6 @@ function sessionId() {
   return id;
 }
 
-// ── UI ──────────────────────────────────────────────────────────────────────
-
 function showPending() {
   const el = document.createElement('div');
   el.className = 'shomra-toast shomra-pending';
@@ -261,11 +254,9 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
 
-// ── bootstrap ───────────────────────────────────────────────────────────────
-
 (async function main() {
   surfaceDef = await resolveSurface();
-  if (!surfaceDef) return; // not a catalogued surface — do nothing at all
+  if (!surfaceDef) return;
 
   lastAccount = detectAccountDomain();
   void chrome.runtime.sendMessage({
