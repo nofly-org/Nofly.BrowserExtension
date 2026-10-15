@@ -1,5 +1,5 @@
 
-.shomra-toast {
+.nofly-toast {
   position: fixed;
   bottom: 24px;
   right: 24px;
@@ -12,7 +12,7 @@
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
 }
 
-.shomra-modal {
+.nofly-modal {
   position: fixed;
   inset: 0;
   z-index: 2147483647;
@@ -22,7 +22,7 @@
   background: rgba(15, 23, 42, 0.55);
 }
 
-.shomra-modal .shomra-card {
+.nofly-modal .nofly-card {
   max-width: 440px;
   width: calc(100% - 48px);
   background: #ffffff;
@@ -33,29 +33,29 @@
   font: 400 14px/1.55 system-ui, -apple-system, sans-serif;
 }
 
-.shomra-modal h3 {
+.nofly-modal h3 {
   margin: 0 0 10px;
   font-size: 17px;
   font-weight: 650;
 }
 
-.shomra-modal p {
+.nofly-modal p {
   margin: 0 0 10px;
 }
 
-.shomra-modal .shomra-sub {
+.nofly-modal .nofly-sub {
   color: #6b7280;
   font-size: 13px;
 }
 
-.shomra-modal .shomra-row {
+.nofly-modal .nofly-row {
   display: flex;
   gap: 10px;
   justify-content: flex-end;
   margin-top: 18px;
 }
 
-.shomra-modal .shomra-btn {
+.nofly-modal .nofly-btn {
   appearance: none;
   border: 0;
   border-radius: 8px;
@@ -66,24 +66,24 @@
   color: #ffffff;
 }
 
-.shomra-modal .shomra-btn.shomra-secondary {
+.nofly-modal .nofly-btn.nofly-secondary {
   background: #e5e7eb;
   color: #111827;
 }
 
 @media (prefers-color-scheme: dark) {
-  .shomra-modal .shomra-card {
+  .nofly-modal .nofly-card {
     background: #111827;
     color: #f9fafb;
   }
-  .shomra-modal .shomra-sub {
+  .nofly-modal .nofly-sub {
     color: #9ca3af;
   }
-  .shomra-modal .shomra-btn {
+  .nofly-modal .nofly-btn {
     background: #f9fafb;
     color: #111827;
   }
-  .shomra-modal .shomra-btn.shomra-secondary {
+  .nofly-modal .nofly-btn.nofly-secondary {
     background: #374151;
     color: #f9fafb;
   }

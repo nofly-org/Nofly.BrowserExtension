@@ -1,4 +1,4 @@
-# Shomra Browser Guard
+# NoFly Browser Guard
 
 The browser plane — **Firewall mode 5**. It screens a prompt *before it leaves the
 machine*, which is the only point at which it can still be stopped, and reports
@@ -72,7 +72,7 @@ have been quicker and would have produced a second, drifting definition of "PII"
 The backend URL is **chosen by the customer**, and a static `manifest.json` can
 never enumerate it. Without host permission for that origin, every call this
 extension makes is an ordinary cross-origin request — each one carries
-`x-shomra-key` and a JSON content-type, so each one preflights — and a backend
+`x-nofly-key` and a JSON content-type, so each one preflights — and a backend
 whose CORS allowlist does not name `chrome-extension://<id>` rejects it. `fetch`
 reports that as the string **"Failed to fetch"**: no status, no body, and exactly
 the same message a backend that isn't running produces.

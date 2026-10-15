@@ -181,17 +181,17 @@ function replay(ev, composer) {
 }
 
 function sessionId() {
-  let id = sessionStorage.getItem('shomra.session');
+  let id = sessionStorage.getItem('nofly.session') ?? sessionStorage.getItem('shomra.session');
   if (!id) {
     id = crypto.randomUUID();
-    sessionStorage.setItem('shomra.session', id);
+    sessionStorage.setItem('nofly.session', id);
   }
   return id;
 }
 
 function showPending() {
   const el = document.createElement('div');
-  el.className = 'shomra-toast shomra-pending';
+  el.className = 'nofly-toast nofly-pending';
   el.textContent = 'Checking…';
   document.body.appendChild(el);
   return el;
@@ -199,13 +199,13 @@ function showPending() {
 
 function showBlocked(result) {
   const el = document.createElement('div');
-  el.className = 'shomra-modal';
+  el.className = 'nofly-modal';
   el.innerHTML = `
-    <div class="shomra-card">
+    <div class="nofly-card">
       <h3>Blocked before sending</h3>
       <p>${escapeHtml(explain(result))}</p>
-      <p class="shomra-sub">Your organisation's policy stopped this submission. Nothing was sent.</p>
-      <button class="shomra-btn">Close</button>
+      <p class="nofly-sub">Your organisation's policy stopped this submission. Nothing was sent.</p>
+      <button class="nofly-btn">Close</button>
     </div>`;
   el.querySelector('button').addEventListener('click', () => el.remove());
   document.body.appendChild(el);
@@ -214,15 +214,15 @@ function showBlocked(result) {
 function showWarning(result) {
   return new Promise((resolve) => {
     const el = document.createElement('div');
-    el.className = 'shomra-modal';
+    el.className = 'nofly-modal';
     el.innerHTML = `
-      <div class="shomra-card">
+      <div class="nofly-card">
         <h3>Check before sending</h3>
         <p>${escapeHtml(explain(result))}</p>
-        <p class="shomra-sub">You can send anyway. Your choice is recorded.</p>
-        <div class="shomra-row">
-          <button class="shomra-btn shomra-secondary" data-act="cancel">Cancel</button>
-          <button class="shomra-btn" data-act="send">Send anyway</button>
+        <p class="nofly-sub">You can send anyway. Your choice is recorded.</p>
+        <div class="nofly-row">
+          <button class="nofly-btn nofly-secondary" data-act="cancel">Cancel</button>
+          <button class="nofly-btn" data-act="send">Send anyway</button>
         </div>
       </div>`;
     el.addEventListener('click', (e) => {

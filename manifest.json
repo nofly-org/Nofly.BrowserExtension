@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Shomra Browser Guard",
+  "name": "NoFly Browser Guard",
   "version": "0.1.0",
   "description": "Screens prompts before they leave the browser, and reports which AI surfaces are used from which account.",
   "minimum_chrome_version": "116",
@@ -131,7 +131,7 @@
   },
   "action": {
     "default_popup": "src/options.html",
-    "default_title": "Shomra Browser Guard",
+    "default_title": "NoFly Browser Guard",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",

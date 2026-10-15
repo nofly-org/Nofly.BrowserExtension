@@ -1,8 +1,8 @@
 const STORAGE = {
-  config: 'shomra.config', // { backendUrl, token, profileId, mode }
-  batch: 'shomra.batch', // { [surfaceKey]: {origin, visits, submissions, accountDomain, enterpriseHints, firstSeen, lastSeen} }
-  surfaces: 'shomra.surfaces', // cached catalog from GET /browser/surfaces
-  health: 'shomra.health', // { lastFlushAt, lastFlushOk, lastError, screenFailures }
+  config: 'nofly.config', // { backendUrl, token, profileId, mode }
+  batch: 'nofly.batch', // { [surfaceKey]: {origin, visits, submissions, accountDomain, enterpriseHints, firstSeen, lastSeen} }
+  surfaces: 'nofly.surfaces', // cached catalog from GET /browser/surfaces
+  health: 'nofly.health', // { lastFlushAt, lastFlushOk, lastError, screenFailures }
 };
 
 // ⚠ chrome.storage.local is readable by CONTENT SCRIPTS unless restricted - and
@@ -10,15 +10,20 @@ const STORAGE = {
 // promises the token is reachable only from this worker; this is what makes it so.
 chrome.storage.local.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' })?.catch?.(() => {});
 
-const FLUSH_ALARM = 'shomra-flush';
+const FLUSH_ALARM = 'nofly-flush';
 const FLUSH_MINUTES = 15;
 const SCREEN_TIMEOUT_MS = 2500;
 
 // ── storage helpers ─────────────────────────────────────────────────────────
 
 async function get(key, fallback) {
-  const r = await chrome.storage.local.get(key);
-  return r?.[key] ?? fallback;
+  const legacy = key.replace(/^nofly\./, 'shomra.');
+  const r = await chrome.storage.local.get([key, legacy]);
+  if (r?.[key] != null) return r[key];
+  if (r?.[legacy] == null) return fallback;
+  await chrome.storage.local.set({ [key]: r[legacy] });
+  await chrome.storage.local.remove(legacy);
+  return r[legacy];
 }
 async function set(key, value) {
   await chrome.storage.local.set({ [key]: value });
@@ -96,7 +101,7 @@ async function enroll({ backendUrl, enrollmentToken }) {
   const info = await chrome.management.getSelf().catch(() => null);
   const res = await backendFetch(`${base}/browser/enroll/machine`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-shomra-key': enrollmentToken },
+    headers: { 'content-type': 'application/json', 'x-nofly-key': enrollmentToken, 'x-shomra-key': enrollmentToken },
     body: JSON.stringify({
       profileId,
       browser: detectBrowser(),
@@ -146,7 +151,7 @@ async function screen(payload) {
   try {
     const res = await backendFetch(`${cfg.backendUrl}/browser/screen`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-shomra-key': cfg.token },
+      headers: { 'content-type': 'application/json', 'x-nofly-key': cfg.token, 'x-shomra-key': cfg.token },
       body: JSON.stringify(payload),
       signal: ctl.signal,
     });
@@ -190,7 +195,7 @@ async function flush() {
   try {
     const res = await backendFetch(`${cfg.backendUrl}/browser/telemetry`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-shomra-key': cfg.token },
+      headers: { 'content-type': 'application/json', 'x-nofly-key': cfg.token, 'x-shomra-key': cfg.token },
       body: JSON.stringify({ visits, extensions }),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -224,6 +229,7 @@ async function inventory() {
 // ── wiring ──────────────────────────────────────────────────────────────────
 
 chrome.runtime.onInstalled.addListener(() => {
+  void chrome.alarms.clear('shomra-flush');
   chrome.alarms.create(FLUSH_ALARM, { periodInMinutes: FLUSH_MINUTES });
   void refreshSurfaces();
 });
