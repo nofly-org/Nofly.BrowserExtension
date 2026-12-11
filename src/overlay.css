@@ -1,0 +1,90 @@
+
+.nofly-toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 2147483647;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font: 500 13px/1.4 system-ui, -apple-system, sans-serif;
+  background: #1f2937;
+  color: #f9fafb;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+
+.nofly-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.nofly-modal .nofly-card {
+  max-width: 440px;
+  width: calc(100% - 48px);
+  background: #ffffff;
+  color: #111827;
+  border-radius: 14px;
+  padding: 24px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+  font: 400 14px/1.55 system-ui, -apple-system, sans-serif;
+}
+
+.nofly-modal h3 {
+  margin: 0 0 10px;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.nofly-modal p {
+  margin: 0 0 10px;
+}
+
+.nofly-modal .nofly-sub {
+  color: #6b7280;
+  font-size: 13px;
+}
+
+.nofly-modal .nofly-row {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+
+.nofly-modal .nofly-btn {
+  appearance: none;
+  border: 0;
+  border-radius: 8px;
+  padding: 9px 16px;
+  font: 500 14px system-ui, sans-serif;
+  cursor: pointer;
+  background: #111827;
+  color: #ffffff;
+}
+
+.nofly-modal .nofly-btn.nofly-secondary {
+  background: #e5e7eb;
+  color: #111827;
+}
+
+@media (prefers-color-scheme: dark) {
+  .nofly-modal .nofly-card {
+    background: #111827;
+    color: #f9fafb;
+  }
+  .nofly-modal .nofly-sub {
+    color: #9ca3af;
+  }
+  .nofly-modal .nofly-btn {
+    background: #f9fafb;
+    color: #111827;
+  }
+  .nofly-modal .nofly-btn.nofly-secondary {
+    background: #374151;
+    color: #f9fafb;
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "manifest_version": 3,
+  "name": "NoFly Browser Guard",
+  "version": "0.1.0",
+  "description": "Screens prompts before they leave the browser, and reports which AI surfaces are used from which account.",
+  "minimum_chrome_version": "116",
+
+  "permissions": [
+    "storage",
+    "alarms",
+    "management"
+  ],
+
+  "host_permissions": [
+    "https://*.nofly.ai/*",
+    "https://chatgpt.com/*",
+    "https://chat.openai.com/*",
+    "https://platform.openai.com/*",
+    "https://claude.ai/*",
+    "https://console.anthropic.com/*",
+    "https://gemini.google.com/*",
+    "https://bard.google.com/*",
+    "https://copilot.microsoft.com/*",
+    "https://m365.cloud.microsoft/*",
+    "https://www.office.com/*",
+    "https://www.perplexity.ai/*",
+    "https://perplexity.ai/*",
+    "https://app.glean.com/*",
+    "https://*.lightning.force.com/*",
+    "https://huggingface.co/*",
+    "https://v0.dev/*",
+    "https://v0.app/*",
+    "https://lovable.dev/*",
+    "https://chat.deepseek.com/*",
+    "https://grok.com/*",
+    "https://chat.mistral.ai/*"
+  ],
+
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+
+  "background": {
+    "service_worker": "src/background.js",
+    "type": "module"
+  },
+
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*",
+        "https://platform.openai.com/*",
+        "https://claude.ai/*",
+        "https://console.anthropic.com/*",
+        "https://gemini.google.com/*",
+        "https://bard.google.com/*",
+        "https://copilot.microsoft.com/*",
+        "https://m365.cloud.microsoft/*",
+        "https://www.office.com/*",
+        "https://www.perplexity.ai/*",
+        "https://perplexity.ai/*",
+        "https://app.glean.com/*",
+        "https://*.lightning.force.com/*",
+        "https://huggingface.co/*",
+        "https://v0.dev/*",
+        "https://v0.app/*",
+        "https://lovable.dev/*",
+        "https://chat.deepseek.com/*",
+        "https://grok.com/*",
+        "https://chat.mistral.ai/*"
+      ],
+      "js": ["src/content.js"],
+      "css": ["src/overlay.css"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+
+  "options_page": "src/options.html",
+
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "src/options.html",
+    "default_title": "NoFly Browser Guard",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  }
+}
