@@ -4,6 +4,8 @@ The browser plane - **Firewall mode 5**. It screens a prompt *before it leaves t
 machine*, which is the only point at which it can still be stopped, and reports
 which AI surfaces are used **from which account**.
 
+![NoFly Browser Guard stops a prompt with an API key and two customer emails, then sends it with them masked](.github/assets/demo.gif)
+
 ## Why this exists
 
 The egress/proxy plane (`discovery/ai-destinations.ts`) answers "what is our
