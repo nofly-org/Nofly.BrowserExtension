@@ -4,6 +4,9 @@ The browser plane - **Firewall mode 5**. It screens a prompt *before it leaves t
 machine*, which is the only point at which it can still be stopped, and reports
 which AI surfaces are used **from which account**.
 
+Browser Guard works with a [NoFly org](https://www.nofly.ai/?utm_source=github&utm_medium=readme&utm_campaign=nofly.browserextension&utm_content=intro): the org's backend screens
+each prompt, and its dashboard sets whether the guard observes, warns or blocks.
+
 ![NoFly Browser Guard stops a prompt with an API key and two customer emails, then sends it with them masked](.github/assets/demo.gif)
 
 ## Why this exists
